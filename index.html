@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Resizable HTML Editor</title>
+<style>
+  :root {
+    --editor-width: 50%; /* initial editor width */
+  }
+
+  body {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    margin: 0;
+    font-family: sans-serif;
+  }
+
+  #toolbar {
+    padding: 5px;
+    background: #f0f0f0;
+    border-bottom: 1px solid #ccc;
+  }
+
+  button {
+    margin-right: 5px;
+  }
+
+  #editor-container {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  #html-editor {
+    flex: 0 1 var(--editor-width);
+    min-width: 150px;
+    padding: 10px;
+    font-family: monospace;
+    font-size: 14px;
+    border: none;
+    outline: none;
+    resize: none;
+    box-sizing: border-box;
+  }
+
+  #divider {
+    width: 5px;
+    background: #aaa;
+    cursor: ew-resize;
+  }
+
+  #preview {
+    flex: 1 1 0;
+    min-width: 150px;
+    border: none;
+  }
+</style>
+</head>
+<body>
+
+<div id="toolbar">
+  <button onclick="clearEditor()">Clear</button>
+  <button onclick="downloadHTML()">Download</button>
+  <input type="file" id="fileUpload" accept=".html" onchange="uploadHTML(event)">
+</div>
+
+<div id="editor-container">
+  <textarea id="html-editor" placeholder="Type your HTML here..."></textarea>
+  <div id="divider"></div>
+  <iframe id="preview"></iframe>
+</div>
+
+<script>
+const editor = document.getElementById('html-editor');
+const preview = document.getElementById('preview');
+const divider = document.getElementById('divider');
+let isDragging = false;
+
+// Update preview live
+editor.addEventListener('input', () => {
+  preview.srcdoc = editor.value;
+});
+
+// Clear editor
+function clearEditor() {
+  editor.value = '';
+  preview.srcdoc = '';
+}
+
+// Download HTML
+function downloadHTML() {
+  const blob = new Blob([editor.value], { type: 'text/html' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = 'index.html';
+  link.click();
+}
+
+// Upload HTML
+function uploadHTML(event) {
+  const file = event.target.files[0];
+  if (file) {
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      editor.value = e.target.result;
+      preview.srcdoc = e.target.result;
+    };
+    reader.readAsText(file);
+  }
+}
+
+// Drag to resize
+divider.addEventListener('mousedown', (e) => {
+  isDragging = true;
+  document.body.style.cursor = 'ew-resize';
+});
+
+window.addEventListener('mousemove', (e) => {
+  if (!isDragging) return;
+  const containerWidth = document.getElementById('editor-container').offsetWidth;
+  let newWidth = (e.clientX / containerWidth) * 100;
+  if (newWidth < 10) newWidth = 10;   // minimum editor width 10%
+  if (newWidth > 90) newWidth = 90;   // maximum editor width 90%
+  document.documentElement.style.setProperty('--editor-width', newWidth + '%');
+});
+
+window.addEventListener('mouseup', () => {
+  if (isDragging) {
+    isDragging = false;
+    document.body.style.cursor = 'default';
+  }
+});
+</script>
+
+</body>
+</html>
